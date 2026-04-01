@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yeka Smart Cleansing - የየካ ፅዳት</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary-pink: #FF1493;
+            --dark-bg: #2C3E50; /* Charcoal */
+            --light-grey: #F4F7F6;
+            --accent-grey: #E0E0E0;
+            --white: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--light-grey);
+            margin: 0;
+            color: var(--dark-bg);
+        }
+        .header {
+            background-color: var(--primary-pink);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .logo-circle {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            border: 3px solid var(--dark-bg);
+        }
+        .container {
+            max-width: 1000px;
+            margin: -30px auto 40px;
+            padding: 30px;
+            background: var(--white);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .section { display: none; transition: 0.3s; }
+        .active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Form styling */
+        input, select, button {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: 2px solid var(--accent-grey);
+            font-size: 16px;
+            outline: none;
+        }
+        input:focus { border-color: var(--primary-pink); }
+        button {
+            background-color: var(--primary-pink);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        button:hover { background-color: #C71585; transform: translateY(-2px); }
+        .secondary-btn { background-color: var(--dark-bg); }
+
+        /* QR Code Styling */
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        /* Table & Cards */
+        .card {
+            background: var(--light-grey);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 5px solid var(--primary-pink);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+        }
+        th, td { padding: 15px; border-bottom: 1px solid var(--accent-grey); text-align: left; }
+        th { background-color: var(--dark-bg); color: white; }
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .new { background: #ffe6f2; color: #db127d; }
+        .pending { background: #fff3cd; color: #856404; }
+        .resolved { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo-circle">🧹</div>
+    <h1>የየካ ክፍለ ከተማ ፅዳት አስተዳደር</h1>
+    <p>Smart Waste Management System</p>
+</div>
+
+<div class="container">
+    <div id="landing" class="section active">
+        <h2 style="text-align: center;">እንኳን ደህና መጡ</h2>
+        <div style="text-align: center; margin: 20px 0;">
+            <p>ነዋሪዎች ይህንን QR ኮድ ስካን በማድረግ ሪፖርት ያቅርቡ</p>
+            <div id="qrcode"></div> </div>
+        
+        <button onclick="showSection('resident')">ሪፖርት ለማቅረብ (ለነዋሪዎች)</button>
+        
+        <div style="margin-top: 40px; border-top: 2px solid var(--accent-grey); padding-top: 20px;">
+            <p style="text-align: center; color: #777;">ለሰራተኞች መግቢያ</p>
+            <input type="password" id="loginPass" placeholder="የመግቢያ ኮድ ያስገቡ">
+            <button class="secondary-btn" onclick="secureLogin()">ግባ</button>
+        </div>
+    </div>
+
+    <div id="resident" class="section">
+        <button class="secondary-btn" onclick="showSection('landing')">← ተመለስ</button>
+        <h2>የቆሻሻ ሪፖርት ማቅረቢያ</h2>
+        <input type="text" id="resName" placeholder="ሙሉ ስም">
+        <input type="tel" id="resPhone" placeholder="ስልክ ቁጥር">
+        <select id="wasteType">
+            <option value="ቤት ውስጥ">ቤት ውስጥ ቆሻሻ</option>
+            <option value="የንግድ ቤት">የንግድ ቤት ቆሻሻ</option>
+            <option value="ግንባታ">የግንባታ ቆሻሻ</option>
+        </select>
+        <div class="card" id="geoStatus">GPS: ቦታ ለማወቅ ቁልፉን ይጫኑ</div>
+        <button onclick="getLocation()">📍 የቆሻሻውን ቦታ (GPS) አግኝ</button>
+        <label>የቆሻሻው ፎቶ:</label>
+        <input type="file" id="wastePhoto" accept="image/*" capture="camera">
+        <button onclick="submitReport()">ሪፖርት ላክ</button>
+    </div>
+
+    <div id="admin" class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>የአስተዳደር ዴሽቦርድ</h2>
+            <button style="width: auto;" class="secondary-btn" onclick="showSection('landing')">ውጣ</button>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <button onclick="exportToExcel()">📊 Excel አውርድ</button>
+            <button onclick="updateChart()" style="background: #27ae60;">🔄 ቻርት አድስ</button>
+        </div>
+
+        <canvas id="reportChart" style="max-height: 300px; margin: 20px 0;"></canvas>
+
+        <h3>የደረሱ ሪፖርቶች</h3>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ስም</th>
+                        <th>አይነት</th>
+                        <th>ሁኔታ</th>
+                        <th>ተግባር</th>
+                    </tr>
+                </thead>
+                <tbody id="reportData"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="creator" class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>የሲስተም ፈጣሪ (Admin Plus)</h2>
+            <button style="width: auto;" class="secondary-btn" onclick="showSection('landing')">ውጣ</button>
+        </div>
+        <div class="card">
+            <h3>የይለፍ ቃል ማስተካከያ</h3>
+            <input type="text" id="newAdminCode" placeholder="አዲስ የአስተዳደር ኮድ">
+            <input type="text" id="newCreatorCode" placeholder="አዲስ የፈጣሪ ኮድ">
+            <button onclick="updatePasswords()">ኮድ ቀይር</button>
+        </div>
+        <div id="fullReportView"></div>
+    </div>
+</div>
+
+<script>
+    // System Data & Config
+    let reports = JSON.parse(localStorage.getItem('yekaReports')) || [];
+    let config = JSON.parse(localStorage.getItem('yekaConfig')) || { admin: "1111", creator: "2222" };
+    let myChart;
+
+    // QR Code Generation
+    window.onload = function() {
+        new QRCode(document.getElementById("qrcode"), {
+            text: window.location.href, // አፑ ያለበትን ሊንክ ለQR ይጠቀማል
+            width: 150,
+            height: 150,
+            colorDark : "#FF1493",
+            colorLight : "#ffffff",
+        });
+    };
+
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'admin' || id === 'creator') {
+            updateTable();
+            updateChart();
+        }
+    }
+
+    function secureLogin() {
+        const pass = document.getElementById('loginPass').value;
+        if(pass === config.admin) showSection('admin');
+        else if(pass === config.creator) showSection('creator');
+        else alert('የተሳሳተ ኮድ ነው!');
+        document.getElementById('loginPass').value = '';
+    }
+
+    function getLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById('geoStatus').innerText = `📍 Lat: ${pos.coords.latitude.toFixed(4)}, Long: ${pos.coords.longitude.toFixed(4)}`;
+            }, () => alert("GPS መክፈት አልተቻለም"));
+        }
+    }
+
+    function submitReport() {
+        const name = document.getElementById('resName').value;
+        const phone = document.getElementById('resPhone').value;
+        if(!name || !phone) return alert('እባክዎ ስም እና ስልክ ያስገቡ');
+
+        const newReport = {
+            id: Date.now(),
+            name: name,
+            phone: phone,
+            type: document.getElementById('wasteType').value,
+            status: 'አዲስ',
+            date: new Date().toLocaleString()
+        };
+        
+        reports.push(newReport);
+        localStorage.setItem('yekaReports', JSON.stringify(reports));
+        
+        // Sound Notification
+        new Audio('https://www.soundjay.com/buttons/sounds/button-3.mp3').play();
+
+        alert('ሪፖርቱ ለየካ ክፍለ ከተማ ተልኳል!');
+        showSection('landing');
+    }
+
+    function updateTable() {
+        const tbody = document.getElementById('reportData');
+        tbody.innerHTML = '';
+        reports.forEach((r, index) => {
+            let statusClass = r.status === 'አዲስ' ? 'new' : (r.status === 'በሂደት ላይ' ? 'pending' : 'resolved');
+            tbody.innerHTML += `
+                <tr>
+                    <td>${r.name}<br><small>${r.date}</small></td>
+                    <td>${r.type}</td>
+                    <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+                    <td>
+                        <button class="status-btn" style="width:auto; padding:5px;" onclick="changeStatus(${index}, 'በሂደት ላይ')">⏳</button>
+                        <button class="status-btn" style="width:auto; padding:5px;" onclick="changeStatus(${index}, 'የተፈታ')">✅</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function changeStatus(index, newStatus) {
+        reports[index].status = newStatus;
+        localStorage.setItem('yekaReports', JSON.stringify(reports));
+        updateTable();
+        updateChart();
+    }
+
+    function updateChart() {
+        const ctx = document.getElementById('reportChart').getContext('2d');
+        const counts = { 'አዲስ': 0, 'በሂደት ላይ': 0, 'የተፈታ': 0 };
+        reports.forEach(r => counts[r.status]++);
+
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(counts),
+                datasets: [{
+                    data: Object.values(counts),
+                    backgroundColor: ['#FF1493', '#f1c40f', '#2ecc71']
+                }]
+            }
+        });
+    }
+
+    function exportToExcel() {
+        const ws = XLSX.utils.json_to_sheet(reports);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "YekaReports");
+        XLSX.writeFile(wb, "Yeka_Waste_Report.xlsx");
+    }
+
+    function updatePasswords() {
+        const a = document.getElementById('newAdminCode').value;
+        const c = document.getElementById('newCreatorCode').value;
+        if(a) config.admin = a;
+        if(c) config.creator = c;
+        localStorage.setItem('yekaConfig', JSON.stringify(config));
+        alert('ኮድ ተቀይሯል!');
+    }
+</script>
+
+</body>
+</html>
